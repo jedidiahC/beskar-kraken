@@ -164,27 +164,17 @@
             </div>
           </div>
 
-          <div class="cam-url-card">
-            <div class="cam-url-label">NZXT CAM Web Integration URL</div>
-            <div class="cam-url-row">
-              <code id="cam-url-text">http://localhost:7480</code>
-              <button type="button" class="btn-ghost" id="btn-copy-url">Copy</button>
-            </div>
-            <p class="cam-url-hint">
-              Paste into NZXT CAM → Lighting → Kraken Display → Web Integration. Edits here sync live to the pump screen.
-            </p>
-          </div>
-
-          <details class="inspector-card">
-            <summary>Live Telemetry Inspector</summary>
-            <pre id="telemetry-raw">Waiting for NZXT CAM v1 payload (running simulation in browser preview)...</pre>
-          </details>
+          <nav class="deck-jump" aria-label="Editing sections">
+            <a href="#background-controls">Background</a>
+            <a href="#display-controls">Display</a>
+            <a href="#deck-support">Setup</a>
+          </nav>
         </section>
 
         <!-- Right: Framing, Cinema & HUD Controls -->
         <section class="controls-panel">
           <!-- Video Source & 1:1 Crop Framing -->
-          <div class="ctrl-section">
+          <div class="ctrl-section" id="background-controls">
             <div class="ctrl-section-head">
               <h2>Cinema Background</h2>
               <div class="seg-group" id="source-type-group">
@@ -284,7 +274,7 @@
           </div>
 
           <!-- Telemetry HUD Appearance -->
-          <div class="ctrl-section">
+          <div class="ctrl-section" id="display-controls">
             <div class="ctrl-section-head">
               <h2>Telemetry HUD</h2>
               <button type="button" class="btn-ghost btn-sm" id="btn-reset">Reset Defaults</button>
@@ -338,6 +328,24 @@
           </div>
         </section>
       </div>
+
+      <footer class="deck-support" id="deck-support" aria-label="Connection and diagnostics">
+        <div class="cam-url-card">
+          <div class="cam-url-label">NZXT CAM Web Integration URL</div>
+          <div class="cam-url-row">
+            <code id="cam-url-text">http://localhost:7480</code>
+            <button type="button" class="btn-ghost" id="btn-copy-url">Copy</button>
+          </div>
+          <p class="cam-url-hint">
+            Paste into NZXT CAM → Lighting → Kraken Display → Web Integration. Edits here sync live to the pump screen.
+          </p>
+        </div>
+
+        <details class="inspector-card">
+          <summary>Live Telemetry Inspector</summary>
+          <pre id="telemetry-raw">Waiting for NZXT CAM v1 payload (running simulation in browser preview)...</pre>
+        </details>
+      </footer>
     </div>
   </div>
 

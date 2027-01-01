@@ -45,7 +45,13 @@ The telemetry layouts show a 24-hour clock using the device's local time. When r
 
 ![Beskar control deck with a square Kraken preview alongside video framing, loop controls, HUD layouts, and palette controls](docs/screenshots/control-deck.webp)
 
-The control deck lets you change palettes, layout, and video framing while the display is running. It uses simulated telemetry when opened outside CAM, so you can try the layouts before connecting the cooler.
+<details>
+<summary>See the compact editor</summary>
+
+<p><img src="docs/screenshots/compact-deck.webp" width="390" alt="Narrow control deck with a compact live preview and shortcuts above the background controls"></p>
+</details>
+
+The control deck lets you change palettes, layout, and video framing while the display is running. It uses simulated telemetry when opened outside CAM, so you can try the layouts before connecting the cooler. In narrow windows, the preview shrinks and shortcuts jump directly to Background, Display, or Setup.
 
 For a background, use a YouTube URL, a direct video URL, or drop an MP4 or WebM into the server's `media/` directory. The deck can crop, zoom, and loop a chosen section. It saves settings to `config.json` and syncs changes to the display. Set `HOST` or `PORT` before starting the server to change the bind address or port.
 
