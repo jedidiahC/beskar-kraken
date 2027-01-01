@@ -1,0 +1,345 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="referrer" content="strict-origin-when-cross-origin" />
+  <title>BESKAR · Kraken Telemetry</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body class="mode-deck" data-accent="spice">
+  <!-- Full-bleed Kraken display (rendered alone in ?kraken=1, mounted in preview frame in deck mode) -->
+  <template id="kraken-stage-template">
+    <div id="kraken-stage" class="kraken-stage" data-layout="cockpit" data-shape="circle">
+      <!-- 1:1 cropped background cinema layer -->
+      <div class="media-layer" id="media-layer">
+        <div class="yt-frame-wrap" id="yt-frame-wrap"></div>
+        <video id="local-video" class="local-video" autoplay muted loop playsinline></video>
+      </div>
+
+      <!-- Smooth crossfade veil for startup buffering & loop seam -->
+      <div class="loop-veil is-visible" id="loop-veil"></div>
+
+      <!-- Atmospheric Arrakis vignette + legibility scrims -->
+      <div class="atmosphere-layer" id="atmosphere-layer"></div>
+
+      <!-- Precision Imperial astrolabe SVG gauges (640x640 canonical coordinate space) -->
+      <svg class="astrolabe-svg" id="astrolabe-svg" viewBox="0 0 640 640" aria-hidden="true">
+        <defs>
+          <filter id="arc-glow" x="-25%" y="-25%" width="150%" height="150%">
+            <feGaussianBlur stdDeviation="4.5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+          <filter id="pip-glow" x="-120%" y="-120%" width="340%" height="340%">
+            <feGaussianBlur stdDeviation="5" result="blur" />
+            <feMerge>
+              <feMergeNode in="blur" />
+              <feMergeNode in="SourceGraphic" />
+            </feMerge>
+          </filter>
+        </defs>
+
+        <!-- Fine radial tick ring -->
+        <g id="astrolabe-ticks" class="astrolabe-ticks"></g>
+
+        <!-- Sweeping load / usage arcs -->
+        <g id="astrolabe-arcs" class="astrolabe-arcs">
+          <!-- CPU Left Arc (122° -> 238°, clockwise) -->
+          <path id="arc-cpu-track" class="arc-track" fill="none" />
+          <path id="arc-cpu-fill" class="arc-fill arc-cpu" fill="none" filter="url(#arc-glow)" />
+          <circle id="arc-cpu-pip" class="arc-pip arc-cpu-pip" r="4.5" filter="url(#pip-glow)" />
+
+          <!-- GPU Right Arc (58° -> 302°, counter-clockwise) -->
+          <path id="arc-gpu-track" class="arc-track" fill="none" />
+          <path id="arc-gpu-fill" class="arc-fill arc-gpu" fill="none" filter="url(#arc-glow)" />
+          <circle id="arc-gpu-pip" class="arc-pip arc-gpu-pip" r="4.5" filter="url(#pip-glow)" />
+
+          <!-- RAM Bottom Arc (112° -> 68°, counter-clockwise) -->
+          <path id="arc-ram-track" class="arc-track arc-ram-track" fill="none" />
+          <path id="arc-ram-fill" class="arc-fill arc-ram" fill="none" filter="url(#arc-glow)" />
+        </g>
+
+        <!-- Micro arc labels positioned along the perimeter -->
+        <g id="arc-legends" class="arc-legends">
+          <text x="54" y="320" class="arc-legend" text-anchor="middle" dominant-baseline="central" transform="rotate(-90 54 320)">CPU</text>
+          <text x="586" y="320" class="arc-legend" text-anchor="middle" dominant-baseline="central" transform="rotate(90 586 320)">GPU</text>
+        </g>
+      </svg>
+
+      <!-- Telemetry HUD overlay -->
+      <div class="hud-layer" id="hud-layer">
+        <!-- Top Crown: Machine Monogram + Kraken Liquid Coolant Temp -->
+        <header class="hud-crown">
+          <div class="hud-monogram" id="hud-monogram">BESKAR</div>
+          <div class="hud-liquid" id="hud-liquid">
+            <span class="liquid-dot" id="liquid-dot"></span>
+            <span class="hud-k">LIQ</span>
+            <span class="hud-liquid-val" id="val-liquid">--°</span>
+          </div>
+        </header>
+
+        <!-- Primary Dual Readouts: CPU & GPU -->
+        <section class="hud-thermals">
+          <div class="metric-block metric-cpu" id="block-cpu">
+            <div class="metric-head">
+              <span class="metric-tag">CPU</span>
+              <span class="metric-load" id="val-cpu-load">--%</span>
+            </div>
+            <div class="metric-temp" id="val-cpu-temp">--°</div>
+            <div class="metric-sub" id="val-cpu-sub">--- GHz</div>
+          </div>
+
+          <div class="metric-divider" aria-hidden="true"></div>
+
+          <div class="metric-block metric-gpu" id="block-gpu">
+            <div class="metric-head">
+              <span class="metric-tag">GPU</span>
+              <span class="metric-load" id="val-gpu-load">--%</span>
+            </div>
+            <div class="metric-temp" id="val-gpu-temp">--°</div>
+            <div class="metric-sub" id="val-gpu-sub">--- GHz</div>
+          </div>
+        </section>
+
+        <!-- Bottom Chin: RAM Utilization -->
+        <footer class="hud-chin" id="hud-ram">
+          <div class="ram-row">
+            <span class="ram-tag">RAM</span>
+            <span class="ram-val" id="val-ram-gb">-- / -- GB</span>
+            <span class="ram-pct" id="val-ram-pct">--%</span>
+          </div>
+          <div class="ram-bar">
+            <div class="ram-bar-fill" id="bar-ram-fill"></div>
+          </div>
+        </footer>
+      </div>
+    </div>
+  </template>
+
+  <!-- Direct mount target when ?kraken=1 -->
+  <main id="kraken-root" class="kraken-root"></main>
+
+  <!-- Configuration Deck (shown in CAM config view or any LAN browser) -->
+  <div id="config-deck" class="config-deck">
+    <div class="deck-shell">
+      <header class="deck-header">
+        <div class="deck-brand">
+          <span class="brand-sigil"></span>
+          <div>
+            <h1>BESKAR // KRAKEN</h1>
+            <p class="deck-sub">NZXT CAM Web Integration · Served from y540</p>
+          </div>
+        </div>
+        <div class="deck-status-group">
+          <span class="status-pill" id="cam-status-pill">SIMULATION</span>
+          <span class="status-pill status-sync" id="sync-status-pill">SYNCED</span>
+        </div>
+      </header>
+
+      <div class="deck-grid">
+        <!-- Left: Live Kraken Preview Bezel -->
+        <section class="preview-panel">
+          <div class="bezel-toolbar">
+            <div class="seg-group" id="preview-shape-group">
+              <button type="button" class="seg-btn is-active" data-preview-shape="circle">Circle</button>
+              <button type="button" class="seg-btn" data-preview-shape="square">Square</button>
+            </div>
+            <div class="seg-group" id="preview-sim-group">
+              <button type="button" class="seg-btn is-active" data-sim-mode="idle">Nominal</button>
+              <button type="button" class="seg-btn" data-sim-mode="load">Gaming</button>
+              <button type="button" class="seg-btn" data-sim-mode="hot">Thermal</button>
+            </div>
+          </div>
+
+          <div class="bezel-wrap">
+            <div class="kraken-bezel is-circle" id="preview-bezel">
+              <div id="preview-mount" class="preview-mount"></div>
+            </div>
+          </div>
+
+          <div class="cam-url-card">
+            <div class="cam-url-label">NZXT CAM Web Integration URL</div>
+            <div class="cam-url-row">
+              <code id="cam-url-text">http://localhost:7480</code>
+              <button type="button" class="btn-ghost" id="btn-copy-url">Copy</button>
+            </div>
+            <p class="cam-url-hint">
+              Paste into NZXT CAM → Lighting → Kraken Display → Web Integration. Edits here sync live to the pump screen.
+            </p>
+          </div>
+
+          <details class="inspector-card">
+            <summary>Live Telemetry Inspector</summary>
+            <pre id="telemetry-raw">Waiting for NZXT CAM v1 payload (running simulation in browser preview)...</pre>
+          </details>
+        </section>
+
+        <!-- Right: Framing, Cinema & HUD Controls -->
+        <section class="controls-panel">
+          <!-- Video Source & 1:1 Crop Framing -->
+          <div class="ctrl-section">
+            <div class="ctrl-section-head">
+              <h2>Cinema Background</h2>
+              <div class="seg-group" id="source-type-group">
+                <button type="button" class="seg-btn is-active" data-source-type="video">Local Stream</button>
+                <button type="button" class="seg-btn" data-source-type="youtube">YouTube</button>
+              </div>
+            </div>
+
+            <div class="field" id="field-youtube">
+              <label for="input-youtube">YouTube URL or Video ID</label>
+              <div class="input-row">
+                <input id="input-youtube" type="text" placeholder="YouTube video URL or ID" spellcheck="false" />
+                <button type="button" class="btn-accent" id="btn-apply-yt">Load</button>
+              </div>
+            </div>
+
+            <div class="field is-hidden" id="field-video">
+              <label for="input-video-url">Direct MP4 / WebM URL (or drop files in media/)</label>
+              <div class="input-row">
+                <input id="input-video-url" type="text" placeholder="/media/background.mp4" spellcheck="false" />
+                <button type="button" class="btn-accent" id="btn-apply-video">Load</button>
+              </div>
+              <div class="local-media-list" id="local-media-list"></div>
+            </div>
+
+            <div class="field">
+              <label>Source Aspect Crop → 1:1</label>
+              <div class="pill-grid" id="crop-preset-group">
+                <button type="button" class="pill-btn is-active" data-crop-preset="scope235">2.35:1 Scope<span>1.35×</span></button>
+                <button type="button" class="pill-btn" data-crop-preset="imax190">1.90:1 IMAX<span>1.08×</span></button>
+                <button type="button" class="pill-btn" data-crop-preset="imax143">1.43:1 IMAX<span>1.00×</span></button>
+                <button type="button" class="pill-btn" data-crop-preset="full169">16:9 Full<span>1.00×</span></button>
+              </div>
+            </div>
+
+            <div class="slider-grid">
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-zoom">Zoom</label>
+                  <output id="out-zoom">1.35×</output>
+                </div>
+                <input id="slider-zoom" type="range" min="1.00" max="2.40" step="0.01" value="1.35" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-vignette">HUD Scrim</label>
+                  <output id="out-vignette">56%</output>
+                </div>
+                <input id="slider-vignette" type="range" min="0" max="85" step="1" value="56" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-panx">Pan X</label>
+                  <output id="out-panx">0%</output>
+                </div>
+                <input id="slider-panx" type="range" min="-35" max="35" step="0.5" value="0" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-pany">Pan Y</label>
+                  <output id="out-pany">0%</output>
+                </div>
+                <input id="slider-pany" type="range" min="-35" max="35" step="0.5" value="0" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-brightness">Brightness</label>
+                  <output id="out-brightness">90%</output>
+                </div>
+                <input id="slider-brightness" type="range" min="40" max="125" step="1" value="90" />
+              </div>
+
+              <div class="slider-field">
+                <div class="slider-head">
+                  <label for="slider-contrast">Contrast</label>
+                  <output id="out-contrast">106%</output>
+                </div>
+                <input id="slider-contrast" type="range" min="80" max="140" step="1" value="106" />
+              </div>
+            </div>
+
+            <div class="loop-row">
+              <div class="field">
+                <label for="input-loop-start">Loop Start (s)</label>
+                <input id="input-loop-start" type="number" min="0" max="3600" step="1" value="5" />
+              </div>
+              <div class="field">
+                <label for="input-loop-end">Loop End (s, 0 = full)</label>
+                <input id="input-loop-end" type="number" min="0" max="3600" step="1" value="336" />
+              </div>
+              <button type="button" class="btn-ghost" id="btn-seek-start">Restart Clip</button>
+            </div>
+          </div>
+
+          <!-- Telemetry HUD Appearance -->
+          <div class="ctrl-section">
+            <div class="ctrl-section-head">
+              <h2>Telemetry HUD</h2>
+              <button type="button" class="btn-ghost btn-sm" id="btn-reset">Reset Defaults</button>
+            </div>
+
+            <div class="field">
+              <label>Layout</label>
+              <div class="pill-grid" id="layout-group">
+                <button type="button" class="pill-btn is-active" data-layout="cockpit">Cockpit<span>Open Center</span></button>
+                <button type="button" class="pill-btn" data-layout="ring">Ring<span>Perimeter</span></button>
+                <button type="button" class="pill-btn" data-layout="minimal">Minimal<span>Temps Only</span></button>
+                <button type="button" class="pill-btn" data-layout="cinema">Cinema<span>Pure Video</span></button>
+              </div>
+            </div>
+
+            <div class="field">
+              <label>Palette</label>
+              <div class="swatch-row" id="accent-group">
+                <button type="button" class="swatch-btn is-active" data-accent="spice"><i class="sw sw-spice"></i>Arrakis Spice</button>
+                <button type="button" class="swatch-btn" data-accent="fremen"><i class="sw sw-fremen"></i>Ibad Blue</button>
+                <button type="button" class="swatch-btn" data-accent="harkonnen"><i class="sw sw-harkonnen"></i>Giedi Mono</button>
+                <button type="button" class="swatch-btn" data-accent="beskar"><i class="sw sw-beskar"></i>Beskar Steel</button>
+              </div>
+            </div>
+
+            <div class="two-col">
+              <div class="field">
+                <label for="input-name">Monogram</label>
+                <input id="input-name" type="text" maxlength="16" value="BESKAR" />
+              </div>
+              <div class="field">
+                <label for="select-gpu">GPU Target</label>
+                <select id="select-gpu">
+                  <option value="auto">Auto (Prefer Discrete RTX)</option>
+                  <option value="0">GPU 0</option>
+                  <option value="1">GPU 1</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="toggle-grid">
+              <label class="toggle-chip"><input type="checkbox" id="chk-arcs" checked /><span>Load Arcs</span></label>
+              <label class="toggle-chip"><input type="checkbox" id="chk-ticks" checked /><span>Astrolabe Ticks</span></label>
+              <label class="toggle-chip"><input type="checkbox" id="chk-clocks" checked /><span>Clock GHz</span></label>
+              <label class="toggle-chip"><input type="checkbox" id="chk-ram" checked /><span>RAM Bar</span></label>
+              <div class="seg-group" id="unit-group">
+                <button type="button" class="seg-btn is-active" data-unit="C">°C</button>
+                <button type="button" class="seg-btn" data-unit="F">°F</button>
+              </div>
+            </div>
+          </div>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <script src="/app.js"></script>
+</body>
+</html>
