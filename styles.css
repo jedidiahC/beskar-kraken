@@ -358,6 +358,15 @@ body.mode-kraken .kraken-stage {
   text-transform: uppercase;
 }
 
+.hud-time {
+  font-family: "JetBrains Mono", monospace;
+  font-size: 6cqw;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+  line-height: 1;
+  color: var(--ink-primary);
+}
+
 .hud-liquid {
   display: inline-flex;
   align-items: center;

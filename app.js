@@ -101,6 +101,7 @@
     arcRamTrack: document.getElementById('arc-ram-track'),
     arcRamFill: document.getElementById('arc-ram-fill'),
     monogram: document.getElementById('hud-monogram'),
+    time: document.getElementById('hud-time'),
     liquidDot: document.getElementById('liquid-dot'),
     valLiquid: document.getElementById('val-liquid'),
     valCpuTemp: document.getElementById('val-cpu-temp'),
@@ -1067,6 +1068,21 @@
   // Boot
   // ========================================================================
 
+  const timeFormat = new Intl.DateTimeFormat('en-GB', {
+    hour: '2-digit',
+    minute: '2-digit',
+    hourCycle: 'h23',
+  });
+
+  function updateTime() {
+    const now = new Date();
+    const time = timeFormat.format(now);
+    dom.time.textContent = time;
+    dom.time.dateTime = time;
+    setTimeout(updateTime, 60000 - (now.getTime() % 60000));
+  }
+
+  updateTime();
   initAstrolabe();
   initDeck();
   detectHardwareShape();
